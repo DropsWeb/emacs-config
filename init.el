@@ -14,9 +14,12 @@
   (package-install 'use-package))
 (require 'use-package)
 
+
 (unless package-archive-contents (package-refresh-contents))
 (setq package-archive-column-width 12)
 
+;; always install absent packages with use-package
+(setq use-package-always-ensure t)
 
 (use-package web-mode
   :ensure t
@@ -47,9 +50,6 @@
 
 ;; other packages
 (use-package dockerfile-mode
-  :pin melpa-stable)
-
-(use-package go-mode
   :pin melpa-stable)
 
 (use-package groovy-mode
@@ -209,6 +209,11 @@
   :ensure t
   :bind ("C-x C-m" . mc/mark-all-like-this))
 
+;; Цвет нумерации строк
+(custom-set-faces
+ '(line-number ((t (:foreground "light salmon" :background "gray30"))))
+ '(line-number-current-line ((t (:foreground "white" :background "gray50")))))
+
 (use-package treemacs
   :ensure t
   :defer t
@@ -349,8 +354,8 @@
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
  '(package-selected-packages
-   '(@ ansible company company-lsp company-terraform deadgrep docker
-       doom-themes flycheck-phpstan flycheck-terraform go-mode
+   '(@ ansible ansible-vault company company-lsp company-terraform
+       deadgrep docker doom-themes flycheck-phpstan flycheck-terraform
        groovy-mode jinja2-mode js2-mode json-mode lsp-mode lsp-ui
        magit multiple-cursors php-auto-yasnippets php-mode projectile
        reformatter terraform-mode tree-sitter treemacs-all-the-icons
@@ -452,25 +457,20 @@
 ;; Горячая клавиша для ручного форматирования
 (global-set-key (kbd "C-c f") 'php-cs-fixer-format-buffer)
 
-(defun my/yamlfmt-buffer ()
-  (when (and (eq major-mode 'yaml-mode)
-             (executable-find "yamlfmt"))
-    (let* ((tmpfile (make-temp-file "yamlfmt" nil ".yaml"))
-           (curbuf (current-buffer)))
-      (write-region nil nil tmpfile)
-      (with-temp-buffer
-        (when (zerop (call-process "yamlfmt" nil t nil "-in" tmpfile))
-          (erase-buffer)
-          (insert-file-contents tmpfile)
-          (copy-to-buffer curbuf (point-min) (point-max))))
-      (delete-file tmpfile))))
-
-(add-hook 'yaml-mode-hook
-          (lambda ()
-            (add-hook 'before-save-hook #'my/yamlfmt-buffer nil t)))
-
 (provide 'php-config)
 ;;; php-config.el ends here
 
 ;; Режим автодополнения
 (ido-mode t)
+
+(unless package-archive-contents (package-refresh-contents))
+(setq package-archive-column-width 12)
+
+(use-package yaml-mode
+  :pin melpa-stable)
+
+
+(use-package ansible-vault
+  :pin melpa-stable
+  :init
+  (add-to-list 'magic-mode-alist (cons #'ansible-vault--is-encrypted-vault-file #'ansible-vault-mode)))
